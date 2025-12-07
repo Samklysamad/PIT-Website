@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nigeria PAYE Tax Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'nigeria-green': '#008753',
+                        'nigeria-white': '#FFFFFF',
+                        'accent-yellow': '#FFD700',
+                        'card-bg': '#f3f4f6',
+                        'current-blue': '#1e40af',
+                        'future-red': '#b91c1c',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styling for a cleaner look */
+        body {
+            background-color: #f7f9fb;
+            font-family: 'Inter', sans-serif;
+        }
+        .container-shadow {
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05);
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Toggle Switch Styling */
+        .toggle-switch {
+            @apply relative inline-flex items-center cursor-pointer w-32 h-10 bg-gray-200 rounded-full transition-colors duration-200 ease-in-out;
+        }
+        .toggle-label {
+            @apply absolute w-full h-full flex justify-around items-center text-sm font-semibold;
+        }
+        .toggle-indicator {
+            @apply absolute left-0 w-1/2 h-full bg-nigeria-green rounded-full shadow-md transition-transform duration-300 ease-in-out;
+        }
+        #periodMonthly:checked ~ .toggle-indicator {
+            transform: translateX(100%);
+            @apply bg-current-blue;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-start justify-center min-h-screen">
+
+    <div class="w-full max-w-4xl bg-nigeria-white container-shadow rounded-xl p-6 md:p-8 transition-all duration-300">
+        <h1 class="text-3xl font-extrabold text-nigeria-green mb-2 text-center">₦ Nigeria PAYE Calculator</h1>
+        <p class="text-sm text-gray-500 mb-6 text-center">Compare your current (PITA) tax with the estimated 2026 Tax Act (NTA) projection.</p>
+
+        <!-- Input Section -->
+        <div id="input-section" class="space-y-6 mb-8 p-4 rounded-xl border border-gray-200 bg-gray-50">
+            <h2 class="text-xl font-bold text-gray-800 border-b pb-3 mb-4">Salary Components & Reliefs</h2>
+
+            <!-- Period Selection Toggle -->
+            <div class="flex justify-center mb-6">
+                <div class="flex flex-col items-center">
+                    <span class="text-sm font-semibold text-gray-700 mb-2">Input Period</span>
+                    <label class="toggle-switch">
+                        <input type="radio" id="periodAnnual" name="period" value="annual" checked class="hidden" onchange="updateLabels(); calculateTax()">
+                        <input type="radio" id="periodMonthly" name="period" value="monthly" class="hidden" onchange="updateLabels(); calculateTax()">
+                        <span class="toggle-indicator"></span>
+                        <div class="toggle-label">
+                            <span class="w-1/2 text-center text-white" id="annualLabel">Annual</span>
+                            <span class="w-1/2 text-center text-gray-600" id="monthlyLabel">Monthly</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Total Gross Pay Placeholder -->
+            <div class="p-4 bg-nigeria-green/10 rounded-lg text-center font-bold">
+                 <span class="text-gray-700">Calculated Annual Gross Income: </span>
+                 <span id="displayAnnualGrossIncome" class="text-nigeria-green text-xl ml-2">₦0</span>
+            </div>
+            
+            <!-- Salary Components (Cash) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="md:col-span-4"><h3 class="font-bold text-gray-700 border-b pb-1">Cash Earnings</h3></div>
+                
+                <div class="input-group">
+                    <label for="basic" class="block text-sm font-medium text-gray-700 mb-1">Basic Salary (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="basic" value="4000000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                </div>
+                <div class="input-group">
+                    <label for="allowance1" class="block text-sm font-medium text-gray-700 mb-1">Allowance 1 (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="allowance1" value="500000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                </div>
+                <div class="input-group">
+                    <label for="allowance2" class="block text-sm font-medium text-gray-700 mb-1">Allowance 2 (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="allowance2" value="300000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                </div>
+                <div class="input-group">
+                    <label for="allowance3" class="block text-sm font-medium text-gray-700 mb-1">Allowance 3 (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="allowance3" value="200000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                </div>
+            </div>
+
+            <!-- Salary Components (Non-Cash BIKS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="sm:col-span-2"><h3 class="font-bold text-gray-700 border-b pb-1">Non-Cash Benefits in Kind (BIKS)</h3></div>
+                
+                <div class="input-group">
+                    <label for="biksCar" class="block text-sm font-medium text-gray-700 mb-1">Car Benefit (Annual ₦)</label>
+                    <input type="number" id="biksCar" value="0" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Taxable portion of company vehicle benefit.</p>
+                </div>
+                <div class="input-group">
+                    <label for="biksAccommodation" class="block text-sm font-medium text-gray-700 mb-1">Accommodation Benefit (Annual ₦)</label>
+                    <input type="number" id="biksAccommodation" value="0" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-nigeria-green focus:border-nigeria-green" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Taxable portion of accommodation benefit.</p>
+                </div>
+            </div>
+
+            <!-- Deductions and Reliefs -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                <div class="sm:col-span-3"><h3 class="font-bold text-gray-700 border-b pb-1">Statutory Deductions & New Reliefs</h3></div>
+
+                <!-- Statutory Deductions (Deductible under PITA & NTA) -->
+                <div>
+                    <label for="employeePension" class="block text-sm font-medium text-gray-700 mb-1">Employee Pension (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="employeePension" value="400000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-current-blue focus:border-current-blue" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Statutory contribution.</p>
+                </div>
+                <div>
+                    <label for="nhf" class="block text-sm font-medium text-gray-700 mb-1">National Housing Fund (NHF) (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="nhf" value="0" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-current-blue focus:border-current-blue" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Statutory contribution (2.5% of basic salary).</p>
+                </div>
+
+                <!-- New Reliefs (Specific Tax Treatment) -->
+                <div>
+                    <label for="lifeInsurance" class="block text-sm font-medium text-gray-700 mb-1">Life Insurance Premium (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="lifeInsurance" value="0" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-current-blue focus:border-current-blue" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Deductible under PITA and NTA.</p>
+                </div>
+            </div>
+
+            <!-- NTA Specific Reliefs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="sm:col-span-2"><h3 class="font-bold text-future-red border-b pb-1">2026 NTA-Specific Reliefs</h3></div>
+                
+                 <div>
+                    <label for="annualRent" class="block text-sm font-medium text-gray-700 mb-1">Annual Rent Paid (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="annualRent" value="1500000" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-future-red focus:border-future-red" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Used for the 2026 NTA Rent Relief calculation.</p>
+                </div>
+                <div>
+                    <label for="mortgageInterest" class="block text-sm font-medium text-gray-700 mb-1">Mortgage Interest Paid (<span class="period-unit">Annual</span> ₦)</label>
+                    <input type="number" id="mortgageInterest" value="0" placeholder="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-future-red focus:border-future-red" oninput="calculateTax()">
+                    <p class="text-xs text-gray-500 mt-1">Deductible under 2026 NTA.</p>
+                </div>
+            </div>
+            
+            <button onclick="calculateTax()" class="w-full bg-nigeria-green text-white p-3 rounded-lg font-bold hover:bg-green-700 transition duration-150 shadow-lg mt-6">
+                Calculate & Compare Taxes
+            </button>
+        </div>
+
+        <!-- Output Section - Dual Column for Comparison -->
+        <div id="output-section" class="grid grid-cols-1 md:grid-cols-2 gap-6 transition-all duration-300 hidden">
+            
+            <!-- Current Law (PITA) - Column 1 -->
+            <div class="bg-card-bg p-6 rounded-xl border-t-4 border-current-blue shadow-lg">
+                <h2 class="text-xl font-bold text-current-blue mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    Current Law (PITA)
+                </h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Consolidated Relief (CRA):</span>
+                        <span id="pitaCRA" class="font-semibold text-red-500">- ₦0</span>
+                    </div>
+                     <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Total Deductions & Reliefs:</span>
+                        <span id="pitaTotalDeductions" class="font-semibold text-red-500">- ₦0</span>
+                    </div>
+                     <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Taxable Income:</span>
+                        <span id="pitaTaxableIncome" class="font-bold text-indigo-700">₦0</span>
+                    </div>
+                    
+                    <!-- PITA ANNUAL TAX -->
+                    <div class="mt-4 p-3 bg-current-blue/10 rounded-lg">
+                        <h3 class="text-lg font-bold text-current-blue mb-1">ANNUAL TAX PAYABLE</h3>
+                        <span id="pitaAnnualTax" class="text-2xl font-extrabold text-current-blue">₦0</span>
+                    </div>
+
+                    <!-- PITA MONTHLY TAX -->
+                    <div class="mt-3 p-3 bg-current-blue/5 rounded-lg border border-current-blue/20">
+                        <h3 class="text-base font-semibold text-gray-700 mb-1">Monthly Tax Equivalent</h3>
+                        <span id="pitaMonthlyTax" class="text-xl font-bold text-gray-800">₦0</span>
+                    </div>
+
+                    <div id="pitaMinimumTaxWarning" class="text-xs mt-2 p-2 bg-yellow-100 text-yellow-800 rounded hidden">
+                        ⚠️ Minimum Tax (1% Gross) Applied.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Future Law (NTA 2026) - Column 2 -->
+            <div class="bg-card-bg p-6 rounded-xl border-t-4 border-future-red shadow-lg">
+                <h2 class="text-xl font-bold text-future-red mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 16.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+                    </svg>
+                    2026 Projection (NTA)
+                </h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Rent Relief Allowance:</span>
+                        <span id="ntaRentRelief" class="font-semibold text-red-500">- ₦0</span>
+                    </div>
+                     <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Total Deductions & Reliefs:</span>
+                        <span id="ntaTotalDeductions" class="font-semibold text-red-500">- ₦0</span>
+                    </div>
+                    <div class="flex justify-between border-b border-gray-300 pb-2">
+                        <span class="text-gray-600 font-medium">Taxable Income:</span>
+                        <span id="ntaTaxableIncome" class="font-bold text-indigo-700">₦0</span>
+                    </div>
+                    
+                    <!-- NTA ANNUAL TAX -->
+                    <div class="mt-4 p-3 bg-future-red/10 rounded-lg">
+                        <h3 class="text-lg font-bold text-future-red mb-1">ANNUAL TAX PAYABLE</h3>
+                        <span id="ntaAnnualTax" class="text-2xl font-extrabold text-future-red">₦0</span>
+                    </div>
+
+                    <!-- NTA MONTHLY TAX -->
+                    <div class="mt-3 p-3 bg-future-red/5 rounded-lg border border-future-red/20">
+                        <h3 class="text-base font-semibold text-gray-700 mb-1">Monthly Tax Equivalent</h3>
+                        <span id="ntaMonthlyTax" class="text-xl font-bold text-gray-800">₦0</span>
+                    </div>
+                    
+                    <div class="text-xs mt-2 p-2 bg-blue-100 text-blue-800 rounded">
+                        ℹ️ CRA is abolished. New bands start at ₦800k tax-free.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="lowIncomeWarning" class="text-sm mt-4 p-3 bg-blue-100 text-blue-800 rounded-lg text-center hidden">
+            ℹ️ **Income below ₦360,000 (PITA) / ₦800,000 (NTA Taxable Income) is fully exempt.**
+        </div>
+
+        <div id="error-message" class="mt-4 text-red-600 font-medium hidden text-center"></div>
+
+    </div>
+
+    <script type="text/javascript">
+        // Helper function to format numbers to Nigerian Naira (₦) currency
+        const formatNaira = (amount) => {
+            if (typeof amount !== 'number' || isNaN(amount)) return '₦0.00';
+            return new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency: 'NGN',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(amount).replace('NGN', '₦');
+        };
+
+        // Helper function to get value and convert to annual
+        const getAnnualValue = (id, multiplier) => {
+            const value = parseFloat(document.getElementById(id).value) || 0;
+            return value * multiplier;
+        };
+        
+        // Function to update input field labels based on selected period
+        function updateLabels() {
+            const isMonthly = document.getElementById('periodMonthly').checked;
+            const periodUnit = isMonthly ? 'Monthly' : 'Annual';
+            document.querySelectorAll('.period-unit').forEach(el => {
+                el.textContent = periodUnit;
+            });
+            
+            // Toggle text color for the switch
+            document.getElementById('annualLabel').classList.toggle('text-white', !isMonthly);
+            document.getElementById('annualLabel').classList.toggle('text-gray-600', isMonthly);
+            document.getElementById('monthlyLabel').classList.toggle('text-white', isMonthly);
+            document.getElementById('monthlyLabel').classList.toggle('text-gray-600', !isMonthly);
+        }
+
+        // --- CORE PITA (CURRENT LAW) CALCULATION ---
+        function calculatePita(grossIncome, statutoryDeductions, lifeInsurance) {
+            
+            // Deduct Statutory Deductions and Life Insurance Premium first (which are deductible from gross)
+            let assessableIncome = grossIncome - statutoryDeductions - lifeInsurance;
+            assessableIncome = Math.max(0, assessableIncome);
+            
+            // CRA is the HIGHER of (N200,000 OR 1% of Gross Income) PLUS 20% of Gross Income.
+            const baseRelief = Math.max(200000, 0.01 * assessableIncome); // CRA is calculated on Assessable Income
+            const percentageRelief = 0.20 * assessableIncome;
+            const cra = baseRelief + percentageRelief;
+            
+            // Taxable Income = Assessable Income - CRA
+            let taxableIncome = assessableIncome - cra;
+            taxableIncome = Math.max(0, taxableIncome);
+            
+            const totalDeductions = statutoryDeductions + lifeInsurance + cra;
+
+            let annualTax = 0;
+            const minimumWageExemption = 360000;
+            let minimumTaxApplied = false;
+
+            if (taxableIncome === 0 || grossIncome <= minimumWageExemption) {
+                 annualTax = 0;
+            } else {
+                let remainingTaxable = taxableIncome;
+                
+                // PITA Tax Bands: [limit, rate]
+                const taxBands = [
+                    { limit: 300000, rate: 0.07 }, // First 300,000 @ 7%
+                    { limit: 300000, rate: 0.11 }, // Next 300,000 @ 11%
+                    { limit: 500000, rate: 0.15 }, // Next 500,000 @ 15%
+                    { limit: 500000, rate: 0.19 }, // Next 500,000 @ 19%
+                    { limit: 1600000, rate: 0.21 } // Next 1,600,000 @ 21%
+                ];
+                
+                for (const band of taxBands) {
+                    if (remainingTaxable > 0) {
+                        const amountInBand = Math.min(remainingTaxable, band.limit);
+                        annualTax += amountInBand * band.rate;
+                        remainingTaxable -= amountInBand;
+                    }
+                }
+
+                // Highest band (Above N3,200,000) @ 24%
+                if (remainingTaxable > 0) {
+                    annualTax += remainingTaxable * 0.24;
+                }
+                
+                // Apply Minimum Tax Provision (1% of Gross Income)
+                const minimumTax = 0.01 * grossIncome;
+                if (annualTax < minimumTax) {
+                    annualTax = minimumTax;
+                    minimumTaxApplied = true;
+                }
+            }
+
+            return {
+                cra: cra,
+                totalDeductions: totalDeductions,
+                taxableIncome: taxableIncome,
+                annualTax: annualTax,
+                minimumTaxApplied: minimumTaxApplied,
+            };
+        }
+
+        // --- CORE NTA (2026 PROJECTION) CALCULATION ---
+        function calculateNta2026(grossIncome, statutoryDeductions, annualRent, mortgageInterest, lifeInsurance) {
+            
+            // Rent Relief: Lower of N500,000 or 20% of Annual Rent Paid
+            const rentRelief = Math.min(500000, 0.20 * annualRent);
+            
+            // CRA is ABOLISHED. Total Reliefs = Statutory Deductions + Rent Relief + Mortgage Interest + Life Insurance
+            const totalReliefs = statutoryDeductions + rentRelief + mortgageInterest + lifeInsurance;
+            
+            // Taxable Income = Gross Income - Total Reliefs
+            let taxableIncome = grossIncome - totalReliefs;
+            taxableIncome = Math.max(0, taxableIncome);
+            
+            let annualTax = 0;
+            let remainingTaxable = taxableIncome;
+            const taxFreeBase = 800000;
+
+            // NTA introduces an N800,000 tax-free bracket.
+            // Taxable income starts accumulating tax *after* N800,000.
+            remainingTaxable = Math.max(0, remainingTaxable - taxFreeBase); 
+
+            // Calculate tax for the bands (starting from 15% band)
+            const bandsNTA = [
+                { limit: 2200000, rate: 0.15 }, // Next 2,200,000 (up to 3M taxable income)
+                { limit: 9000000, rate: 0.18 }, // Next 9,000,000 (up to 12M taxable income)
+                { limit: 13000000, rate: 0.21 }, // Next 13,000,000 (up to 25M taxable income)
+                { limit: 25000000, rate: 0.23 } // Next 25,000,000 (up to 50M taxable income)
+            ];
+
+             for (const band of bandsNTA) {
+                if (remainingTaxable > 0) {
+                    const amountInBand = Math.min(remainingTaxable, band.limit);
+                    annualTax += amountInBand * band.rate;
+                    remainingTaxable -= amountInBand;
+                }
+            }
+
+            // Highest band (Above N50,000,000 taxable income) @ 25%
+            if (remainingTaxable > 0) {
+                annualTax += remainingTaxable * 0.25;
+            }
+            
+            // Minimum tax provision is reportedly ABOLISHED in NTA 2026.
+
+            return {
+                rentRelief: rentRelief,
+                totalDeductions: totalReliefs,
+                taxableIncome: taxableIncome,
+                annualTax: annualTax,
+            };
+        }
+
+
+        // --- MAIN CALCULATION FUNCTION ---
+        function calculateTax() {
+            const outputSection = document.getElementById('output-section');
+            const errorMsg = document.getElementById('error-message');
+            const lowIncomeWarning = document.getElementById('lowIncomeWarning');
+
+            errorMsg.classList.add('hidden');
+            outputSection.classList.add('hidden');
+            lowIncomeWarning.classList.add('hidden');
+            
+            // 1. Determine Period Multiplier
+            const isMonthly = document.getElementById('periodMonthly').checked;
+            const multiplier = isMonthly ? 12 : 1;
+            
+            // 2. Get Annual Gross Income Components
+            const basic = getAnnualValue('basic', multiplier);
+            const allowance1 = getAnnualValue('allowance1', multiplier);
+            const allowance2 = getAnnualValue('allowance2', multiplier);
+            const allowance3 = getAnnualValue('allowance3', multiplier);
+            const biksCar = getAnnualValue('biksCar', multiplier);
+            const biksAccommodation = getAnnualValue('biksAccommodation', multiplier);
+            
+            const grossIncome = basic + allowance1 + allowance2 + allowance3 + biksCar + biksAccommodation;
+            
+            // Display calculated annual gross income
+            document.getElementById('displayAnnualGrossIncome').textContent = formatNaira(grossIncome);
+
+            if (grossIncome <= 0 || isNaN(grossIncome)) {
+                 errorMsg.textContent = 'Please enter a valid, non-negative income amount.';
+                 errorMsg.classList.remove('hidden');
+                 return;
+            }
+            
+            // 3. Get Annual Deductions/Reliefs
+            const employeePension = getAnnualValue('employeePension', multiplier);
+            const nhf = getAnnualValue('nhf', multiplier);
+            const lifeInsurance = getAnnualValue('lifeInsurance', multiplier);
+            const annualRent = getAnnualValue('annualRent', multiplier);
+            const mortgageInterest = getAnnualValue('mortgageInterest', multiplier);
+
+            // Statutory Deductions (Pension, NHF)
+            const statutoryDeductions = employeePension + nhf;
+
+            // Check for low income (exemption threshold)
+            const pitaExemptGross = 360000;
+            const ntaExemptTaxable = 800000; // NTA is tax-free up to N800k Taxable Income
+            if (grossIncome <= pitaExemptGross || (grossIncome - statutoryDeductions) <= ntaExemptTaxable) {
+                 // Check if the Taxable Income (before NTA 800k relief) is low
+            }
+            
+            // --- PITA (CURRENT) CALCULATION ---
+            // PITA uses Statutory Deductions and Life Insurance Premium (LIP) before CRA calculation.
+            const pitaResult = calculatePita(grossIncome, statutoryDeductions, lifeInsurance);
+            
+            // --- NTA (FUTURE) CALCULATION ---
+            const ntaResult = calculateNta2026(grossIncome, statutoryDeductions, annualRent, mortgageInterest, lifeInsurance);
+
+            // --- PITA Output Update ---
+            document.getElementById('pitaCRA').textContent = formatNaira(pitaResult.cra);
+            document.getElementById('pitaTotalDeductions').textContent = formatNaira(pitaResult.totalDeductions);
+            document.getElementById('pitaTaxableIncome').textContent = formatNaira(pitaResult.taxableIncome);
+            document.getElementById('pitaAnnualTax').textContent = formatNaira(pitaResult.annualTax);
+            document.getElementById('pitaMonthlyTax').textContent = formatNaira(pitaResult.annualTax / 12);
+            document.getElementById('pitaMinimumTaxWarning').classList.toggle('hidden', !pitaResult.minimumTaxApplied);
+
+            // --- NTA Output Update ---
+            document.getElementById('ntaRentRelief').textContent = formatNaira(ntaResult.rentRelief);
+            document.getElementById('ntaTotalDeductions').textContent = formatNaira(ntaResult.totalDeductions);
+            document.getElementById('ntaTaxableIncome').textContent = formatNaira(ntaResult.taxableIncome);
+            document.getElementById('ntaAnnualTax').textContent = formatNaira(ntaResult.annualTax);
+            document.getElementById('ntaMonthlyTax').textContent = formatNaira(ntaResult.annualTax / 12);
+
+            outputSection.classList.remove('hidden');
+            
+             // Show low income warning only if income is truly low
+             if (grossIncome < 1000000) {
+                 lowIncomeWarning.classList.remove('hidden');
+             }
+        }
+
+        // Run calculation and update labels on load with default values
+        window.onload = function() {
+            updateLabels();
+            calculateTax();
+        };
+
+    </script>
+</body>
+</html>
